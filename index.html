@@ -2,44 +2,274 @@
 <html lang="ca">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Generador d'Expedients</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+
 <style>
-  body { background:#1b0f0f; color:#ffb199; font-family:Arial, sans-serif; margin:0; padding:20px; }
-  .container { background:#2d1414; padding:30px; border-radius:12px; max-width:440px; margin:auto; text-align:center; }
-  h1 { color:#ff7c47; font-size:26px; }
-  label { display:block; margin:10px 0 6px; font-weight:bold; }
-  select { width:100%; padding:10px; border-radius:8px; border:2px solid #ff7c47; background:#1b0f0f; color:#ffb199; font-size:16px; margin-bottom:18px; }
-  .btn { padding:12px 25px; border:none; border-radius:8px; cursor:pointer; font-weight:bold; background:#e25722; color:#1b0f0f; font-size:15px; }
-  .btn:hover { background:#ff7c47; }
-  .btn:disabled { background:#777; cursor:wait; }
-  .copy-btn { padding:6px 14px; border:2px solid #ff7c47; background:transparent; color:#ff7c47; border-radius:8px; cursor:pointer; font-weight:bold; }
-  .copy-btn:hover { background:#ff7c47; color:#1b0f0f; }
-  #resultat { margin-top:20px; border:2px solid #ff7c47; padding:15px; border-radius:10px; display:none; }
-  #codi { font-size:28px; font-family:monospace; margin:10px 0; color:#fff; }
-  #info { font-size:13px; opacity:.8; }
-  #error { color:#ff4f4f; margin-top:15px; font-weight:bold; }
+  :root {
+    --bg: #0b0d12;
+    --surface: rgba(255,255,255,0.05);
+    --surface-2: rgba(255,255,255,0.09);
+    --border: rgba(255,255,255,0.10);
+    --text: #f4f5f7;
+    --muted: #9aa1ad;
+    --accent: #ff6b35;
+    --accent-glow: rgba(255,107,53,0.35);
+    --radius: 20px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body { margin: 0; }
+
+  body {
+    min-height: 100dvh;
+    background:
+      radial-gradient(120% 60% at 0% 0%, var(--accent-glow), transparent 60%),
+      radial-gradient(100% 50% at 100% 100%, rgba(80,120,255,0.18), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: "Inter", system-ui, -apple-system, sans-serif;
+    transition: background 0.5s ease;
+  }
+
+  .app {
+    max-width: 480px;
+    margin: 0 auto;
+    padding: calc(20px + var(--safe-top)) 16px calc(120px + var(--safe-bottom));
+  }
+
+  /* ---------- CAPÇALERA ---------- */
+  header { margin: 8px 4px 24px; }
+  .chip-any {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    letter-spacing: .04em; text-transform: uppercase;
+  }
+  .chip-any::before {
+    content: ""; width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 10px var(--accent);
+    transition: background .3s;
+  }
+  h1 {
+    font-size: clamp(28px, 8vw, 36px);
+    font-weight: 800; line-height: 1.1;
+    margin: 14px 0 6px; letter-spacing: -0.02em;
+  }
+  h1 span {
+    background: linear-gradient(90deg, var(--accent), #ffd166);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .subtitle { color: var(--muted); font-size: 15px; margin: 0; }
+
+  /* ---------- TÍTOL SECCIÓ ---------- */
+  .section-title {
+    font-size: 13px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .08em;
+    margin: 0 4px 12px;
+  }
+
+  /* ---------- TARGETES DE TIPOLOGIA ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  .card {
+    --c: #888;
+    position: relative;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
+    padding: 16px;
+    min-height: 118px;
+    border-radius: var(--radius);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font: inherit; text-align: left;
+    cursor: pointer;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    transition: transform .15s ease, border-color .2s, background .2s, box-shadow .2s;
+    overflow: hidden;
+  }
+  .card:active { transform: scale(0.96); }
+  .card .icon {
+    width: 42px; height: 42px; border-radius: 14px;
+    display: grid; place-items: center; font-size: 22px;
+    background: color-mix(in srgb, var(--c) 22%, transparent);
+  }
+  .card .code {
+    font-family: "JetBrains Mono", monospace; font-size: 13px;
+    color: var(--c); letter-spacing: .05em;
+  }
+  .card .name { font-size: 14px; font-weight: 600; line-height: 1.25; }
+  .card .check {
+    position: absolute; top: 12px; right: 12px;
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 2px solid var(--border);
+    display: grid; place-items: center;
+    font-size: 12px; color: transparent;
+    transition: all .2s;
+  }
+  .card.selected {
+    border-color: var(--c);
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    box-shadow: 0 8px 30px -8px color-mix(in srgb, var(--c) 60%, transparent);
+  }
+  .card.selected .check { background: var(--c); border-color: var(--c); color: #000; }
+  .card:disabled { opacity: .35; cursor: not-allowed; }
+  .card:disabled .name::after {
+    content: "Pendent"; display: block; margin-top: 4px;
+    font-size: 11px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .06em;
+  }
+
+  /* ---------- RESULTAT ---------- */
+  .result {
+    margin-top: 24px;
+    padding: 2px;
+    border-radius: calc(var(--radius) + 2px);
+    background: linear-gradient(135deg, var(--accent), #ffd166, var(--accent));
+    background-size: 200% 200%;
+    animation: shine 4s linear infinite;
+    display: none;
+  }
+  .result.show { display: block; animation: pop .45s cubic-bezier(.2,1.4,.4,1), shine 4s linear infinite; }
+  .result-inner {
+    background: #12151c;
+    border-radius: var(--radius);
+    padding: 22px 18px 18px;
+    text-align: center;
+  }
+  .result-label {
+    font-size: 12px; font-weight: 600; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .1em;
+  }
+  .result-code {
+    font-family: "JetBrains Mono", monospace;
+    font-size: clamp(30px, 10vw, 42px);
+    font-weight: 700;
+    margin: 10px 0 6px;
+    letter-spacing: .02em;
+    word-break: break-all;
+    user-select: all;
+  }
+  .result-info { font-size: 13px; color: var(--muted); margin: 0 0 18px; }
+
+  .btn-copy {
+    width: 100%;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 15px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font: inherit; font-weight: 700; font-size: 16px;
+    cursor: pointer;
+    transition: transform .15s, background .2s;
+  }
+  .btn-copy:active { transform: scale(.97); }
+  .btn-copy.done { background: #1f9d55; border-color: #1f9d55; }
+
+  /* ---------- BOTÓ PRINCIPAL (fix a baix) ---------- */
+  .bottom-bar {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    padding: 16px 16px calc(16px + var(--safe-bottom));
+    background: linear-gradient(to top, var(--bg) 60%, transparent);
+    z-index: 10;
+  }
+  .btn-main {
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    width: 100%; max-width: 448px; margin: 0 auto;
+    padding: 18px;
+    border: none; border-radius: 18px;
+    background: var(--accent);
+    color: #0b0d12;
+    font: inherit; font-weight: 800; font-size: 17px; letter-spacing: .03em;
+    cursor: pointer;
+    box-shadow: 0 10px 30px -6px var(--accent-glow), inset 0 1px 0 rgba(255,255,255,.35);
+    transition: transform .15s, background .3s, box-shadow .3s, opacity .2s;
+  }
+  .btn-main:active { transform: scale(.97); }
+  .btn-main:disabled { opacity: .7; cursor: wait; }
+  .spinner {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 3px solid rgba(0,0,0,.25); border-top-color: #0b0d12;
+    animation: spin .7s linear infinite; display: none;
+  }
+  .btn-main.loading .spinner { display: block; }
+
+  /* ---------- TOAST ---------- */
+  .toast {
+    position: fixed; left: 50%; top: calc(16px + var(--safe-top));
+    transform: translate(-50%, -150%);
+    max-width: calc(100% - 32px);
+    padding: 12px 18px; border-radius: 14px;
+    background: #1d2230; border: 1px solid var(--border);
+    color: var(--text); font-size: 14px; font-weight: 600;
+    box-shadow: 0 10px 40px rgba(0,0,0,.5);
+    transition: transform .35s cubic-bezier(.2,1.2,.4,1);
+    z-index: 20;
+  }
+  .toast.show { transform: translate(-50%, 0); }
+  .toast.error { background: #3a1418; border-color: #ff4d5e; color: #ffb3ba; }
+
+  /* ---------- ANIMACIONS ---------- */
+  @keyframes spin  { to { transform: rotate(360deg); } }
+  @keyframes pop   { from { opacity: 0; transform: translateY(16px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes shine { 0% { background-position: 0% 50%; } 100% { background-position: 200% 50%; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+  }
+
+  /* Pantalles grans: 3 columnes */
+  @media (min-width: 560px) {
+    .app { max-width: 560px; }
+    .grid { grid-template-columns: repeat(3, 1fr); }
+  }
 </style>
 </head>
 <body>
 
-<div class="container">
-  <h1>Generador d'Expedients</h1>
+<div class="app">
+  <header>
+    <span class="chip-any" id="chipAny"></span>
+    <h1>Generador<br><span>d'Expedients</span></h1>
+    <p class="subtitle">Tria la tipologia i genera el següent codi.</p>
+  </header>
 
-  <label for="tipus">Tipologia</label>
-  <select id="tipus"></select>
+  <p class="section-title">Tipologia</p>
+  <div class="grid" id="grid"></div>
 
-  <button id="generarBtn" class="btn">GENERAR CODI</button>
-
-  <div id="resultat">
-    <h3>Codi generat:</h3>
-    <p id="codi"></p>
-    <p id="info"></p>
-    <button id="copyBtn" class="copy-btn">Copiar</button>
+  <div class="result" id="resultat">
+    <div class="result-inner">
+      <div class="result-label">Codi generat</div>
+      <div class="result-code" id="codi"></div>
+      <p class="result-info" id="info"></p>
+      <button class="btn-copy" id="copyBtn">📋 Copiar codi</button>
+    </div>
   </div>
-
-  <div id="error"></div>
 </div>
+
+<div class="bottom-bar">
+  <button class="btn-main" id="generarBtn">
+    <span class="spinner"></span>
+    <span id="generarText">GENERAR CODI</span>
+  </button>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <script>
 // =======================================================
@@ -49,36 +279,80 @@ const CLIENT_ID     = "k0gInzwOWOcJVqoV";
 const CLIENT_SECRET = "2eb5e05c126243bc9bf9f706b87c0f45";
 const PORTAL        = "https://www.arcgis.com/sharing/rest";
 
-// itemId = ID de l'enquesta Survey123 o de la capa (feature service)
-// camp   = camp on es guarda el codi d'expedient
 const TIPOLOGIES = [
-  { codi: "TPA", nom: "Treballs en Punts d'Aigua", itemId: "916f781dedbc499d9df9e3a2f788425d", camp: "id_expedient_pa" },
-  { codi: "TFC", nom: "Treballs en Camins",        itemId: "9f4d95e5a4e9404ba8149df2b92c9063", camp: "id_expedient" },
-  { codi: "TFA", nom: "Treballs en Àrees",         itemId: "9d8920b2a12240beb5c0afc2016c2bdb", camp: "id_expedient" },
-  { codi: "EMG", nom: "Emergències",               itemId: "40ae0f30288e44dba7ea971d264b9993", camp: "_id" },
-  { codi: "IND", nom: "Incendis",                  itemId: "", camp: "" },   // pendent
-  { codi: "CRP", nom: "Cremes Prescrites",         itemId: "", camp: "" }    // pendent
+  { codi: "TPA", nom: "Treballs en Punts d'Aigua", icona: "💧", color: "#3da9fc", itemId: "916f781dedbc499d9df9e3a2f788425d", camp: "id_expedient_pa" },
+  { codi: "TFC", nom: "Treballs en Camins",        icona: "🛤️", color: "#f4a261", itemId: "9f4d95e5a4e9404ba8149df2b92c9063", camp: "id_expedient" },
+  { codi: "TFA", nom: "Treballs en Àrees",         icona: "🌲", color: "#2ec27e", itemId: "9d8920b2a12240beb5c0afc2016c2bdb", camp: "id_expedient" },
+  { codi: "EMG", nom: "Emergències",               icona: "🚨", color: "#ff4d5e", itemId: "40ae0f30288e44dba7ea971d264b9993", camp: "_id" },
+  { codi: "IND", nom: "Incendis",                  icona: "🔥", color: "#ff7a1a", itemId: "", camp: "" },
+  { codi: "CRP", nom: "Cremes Prescrites",         icona: "🍂", color: "#c77dff", itemId: "", camp: "" }
 ];
 
 // =======================================================
 // ELEMENTS
 // =======================================================
-const selTipus    = document.getElementById("tipus");
+const grid        = document.getElementById("grid");
 const generarBtn  = document.getElementById("generarBtn");
+const generarText = document.getElementById("generarText");
 const resultatDiv = document.getElementById("resultat");
 const pCodi       = document.getElementById("codi");
 const pInfo       = document.getElementById("info");
 const copyBtn     = document.getElementById("copyBtn");
-const errorDiv    = document.getElementById("error");
+const toastEl     = document.getElementById("toast");
 
-// Omplir el desplegable
+const ANY = new Date().getFullYear();
+document.getElementById("chipAny").textContent = "Any " + ANY;
+
+let tipusActual = null;
+
+// =======================================================
+// TARGETES
+// =======================================================
 TIPOLOGIES.forEach(t => {
-  const opt = document.createElement("option");
-  opt.value = t.codi;
-  opt.textContent = t.codi + " - " + t.nom + (t.itemId ? "" : " (pendent)");
-  opt.disabled = !t.itemId;
-  selTipus.appendChild(opt);
+  const b = document.createElement("button");
+  b.className = "card";
+  b.style.setProperty("--c", t.color);
+  b.disabled = !t.itemId;
+  b.dataset.codi = t.codi;
+  b.innerHTML = `
+    <span class="check">✓</span>
+    <span class="icon">${t.icona}</span>
+    <span class="code">${t.codi}</span>
+    <span class="name">${t.nom}</span>`;
+  b.addEventListener("click", () => seleccionar(t.codi));
+  grid.appendChild(b);
 });
+
+function seleccionar(codi) {
+  tipusActual = TIPOLOGIES.find(t => t.codi === codi);
+  document.querySelectorAll(".card").forEach(c => c.classList.toggle("selected", c.dataset.codi === codi));
+  const root = document.documentElement.style;
+  root.setProperty("--accent", tipusActual.color);
+  root.setProperty("--accent-glow", hexToRgba(tipusActual.color, 0.35));
+  generarText.textContent = "GENERAR " + tipusActual.codi;
+  resultatDiv.classList.remove("show");
+  if (navigator.vibrate) navigator.vibrate(8);
+}
+
+function hexToRgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
+}
+
+// Selecció inicial
+seleccionar(TIPOLOGIES.find(t => t.itemId).codi);
+
+// =======================================================
+// TOAST
+// =======================================================
+let toastTimer;
+function toast(msg, error = false) {
+  toastEl.textContent = msg;
+  toastEl.classList.toggle("error", error);
+  toastEl.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), error ? 5000 : 2200);
+}
 
 // =======================================================
 // FUNCIONS ARCGIS
@@ -94,7 +368,6 @@ async function getJson(url, params) {
   return d;
 }
 
-// Token (es reutilitza mentre és vàlid)
 let tokenCache = { token: null, expira: 0 };
 async function obtenirToken() {
   if (tokenCache.token && tokenCache.expira > Date.now()) return tokenCache.token;
@@ -110,18 +383,14 @@ async function obtenirToken() {
   return tokenCache.token;
 }
 
-// Obté la URL de la capa a partir de l'ID (enquesta Survey123 o feature service)
 const cacheUrls = {};
 async function urlCapa(itemId, token) {
   if (cacheUrls[itemId]) return cacheUrls[itemId];
-
   const item = await getJson(`${PORTAL}/content/items/${itemId}`, { f: "json", token });
   let url = "";
-
   if (item.type === "Feature Service") {
     url = item.url;
   } else {
-    // Formulari Survey123 -> feature service relacionat
     const rel = await getJson(`${PORTAL}/content/items/${itemId}/relatedItems`, {
       relationshipType: "Survey2Service", direction: "forward", f: "json", token
     });
@@ -130,18 +399,15 @@ async function urlCapa(itemId, token) {
     }
     url = rel.relatedItems[0].url;
   }
-
   url = url.replace(/\/+$/, "");
   if (!/\/\d+$/.test(url)) url += "/0";
   cacheUrls[itemId] = url;
   return url;
 }
 
-// Número més alt del tipus AAAA-CCC-XXX
 async function numeroMaxim(url, camp, prefix, token) {
   const re = new RegExp("^" + prefix + "(\\d+)$");
   let max = 0, total = 0, offset = 0;
-
   while (true) {
     const d = await getJson(url + "/query", {
       where: `${camp} LIKE '${prefix}%'`,
@@ -152,7 +418,6 @@ async function numeroMaxim(url, camp, prefix, token) {
       f: "json",
       token
     });
-
     (d.features || []).forEach(f => {
       const valor = String(f.attributes[camp] || "").trim().toUpperCase();
       const m = valor.match(re);
@@ -162,7 +427,6 @@ async function numeroMaxim(url, camp, prefix, token) {
         if (n > max) max = n;
       }
     });
-
     if (!d.exceededTransferLimit) break;
     offset += (d.features || []).length;
   }
@@ -170,42 +434,45 @@ async function numeroMaxim(url, camp, prefix, token) {
 }
 
 // =======================================================
-// GENERAR CODI
+// GENERAR
 // =======================================================
 generarBtn.addEventListener("click", async () => {
-  errorDiv.textContent = "";
-  resultatDiv.style.display = "none";
-
-  const tipus = TIPOLOGIES.find(t => t.codi === selTipus.value);
-  if (!tipus || !tipus.itemId) {
-    errorDiv.textContent = "Aquesta tipologia encara no està configurada.";
+  if (!tipusActual || !tipusActual.itemId) {
+    toast("Tria una tipologia configurada", true);
     return;
   }
 
-  generarBtn.textContent = "Generant...";
+  resultatDiv.classList.remove("show");
   generarBtn.disabled = true;
+  generarBtn.classList.add("loading");
+  generarText.textContent = "GENERANT...";
 
   try {
     const token  = await obtenirToken();
-    const any    = new Date().getFullYear();
-    const prefix = `${any}-${tipus.codi}-`;
-    const url    = await urlCapa(tipus.itemId, token);
-    const { max, total } = await numeroMaxim(url, tipus.camp, prefix, token);
+    const prefix = `${ANY}-${tipusActual.codi}-`;
+    const url    = await urlCapa(tipusActual.itemId, token);
+    const { max, total } = await numeroMaxim(url, tipusActual.camp, prefix, token);
 
     const nouCodi = prefix + String(max + 1).padStart(3, "0");
 
     pCodi.textContent = nouCodi;
     pInfo.textContent = total === 0
-      ? `Primer expedient ${tipus.codi} de ${any}.`
-      : `Últim trobat: ${prefix}${String(max).padStart(3, "0")} (${total} expedients ${tipus.codi} el ${any})`;
-    resultatDiv.style.display = "block";
-    copyBtn.textContent = "Copiar";
+      ? `Primer expedient ${tipusActual.codi} de ${ANY}`
+      : `Últim: ${prefix}${String(max).padStart(3, "0")} · ${total} registres el ${ANY}`;
+    copyBtn.classList.remove("done");
+    copyBtn.textContent = "📋 Copiar codi";
+
+    void resultatDiv.offsetWidth; // reinicia l'animació
+    resultatDiv.classList.add("show");
+    resultatDiv.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (navigator.vibrate) navigator.vibrate([10, 40, 10]);
   } catch (e) {
-    errorDiv.textContent = "Error: " + e.message;
+    toast("Error: " + e.message, true);
     tokenCache = { token: null, expira: 0 };
   } finally {
-    generarBtn.textContent = "GENERAR CODI";
     generarBtn.disabled = false;
+    generarBtn.classList.remove("loading");
+    generarText.textContent = "GENERAR " + tipusActual.codi;
   }
 });
 
@@ -219,13 +486,20 @@ copyBtn.addEventListener("click", async () => {
   } catch {
     const ta = document.createElement("textarea");
     ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
     document.body.appendChild(ta);
     ta.select();
     document.execCommand("copy");
     ta.remove();
   }
-  copyBtn.textContent = "Copiat!";
-  setTimeout(() => copyBtn.textContent = "Copiar", 2000);
+  copyBtn.classList.add("done");
+  copyBtn.textContent = "✓ Copiat!";
+  toast("✓ " + text + " copiat");
+  if (navigator.vibrate) navigator.vibrate(15);
+  setTimeout(() => {
+    copyBtn.classList.remove("done");
+    copyBtn.textContent = "📋 Copiar codi";
+  }, 2200);
 });
 </script>
 </body>
