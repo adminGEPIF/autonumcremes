@@ -3,123 +3,229 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Generador d'ID de Crema</title>
-
+<title>Generador d'Expedients</title>
 <style>
-    body { background-color: #1b0f0f; color: #ffb199; font-family: Arial, sans-serif; }
-    .container { background:#2d1414; padding:30px; border-radius:12px; max-width:420px; margin:auto; text-align:center; }
-    .btn {
-        padding:12px 25px; border:none; border-radius:8px; cursor:pointer; font-weight:bold;
-        background:#e25722; color:#1b0f0f; transition:0.2s;
-    }
-    .btn:hover { background:#ff7c47; }
-    .copy-btn {
-        padding:6px 14px; border:2px solid #ff7c47; background:transparent;
-        color:#ff7c47; border-radius:8px; cursor:pointer; font-weight:bold;
-    }
-    .copy-btn:hover { background:#ff7c47; color:#1b0f0f; }
-    #resultat { margin-top:20px; border:2px solid #ff7c47; padding:15px; border-radius:10px; display:none; }
-    #error { color:#ff4f4f; margin-top:15px; font-weight:bold; }
+  body { background:#1b0f0f; color:#ffb199; font-family:Arial, sans-serif; margin:0; padding:20px; }
+  .container { background:#2d1414; padding:30px; border-radius:12px; max-width:440px; margin:auto; text-align:center; }
+  h1 { color:#ff7c47; font-size:26px; }
+  label { display:block; margin:10px 0 6px; font-weight:bold; }
+  select { width:100%; padding:10px; border-radius:8px; border:2px solid #ff7c47; background:#1b0f0f; color:#ffb199; font-size:16px; margin-bottom:18px; }
+  .btn { padding:12px 25px; border:none; border-radius:8px; cursor:pointer; font-weight:bold; background:#e25722; color:#1b0f0f; font-size:15px; }
+  .btn:hover { background:#ff7c47; }
+  .btn:disabled { background:#777; cursor:wait; }
+  .copy-btn { padding:6px 14px; border:2px solid #ff7c47; background:transparent; color:#ff7c47; border-radius:8px; cursor:pointer; font-weight:bold; }
+  .copy-btn:hover { background:#ff7c47; color:#1b0f0f; }
+  #resultat { margin-top:20px; border:2px solid #ff7c47; padding:15px; border-radius:10px; display:none; }
+  #codi { font-size:28px; font-family:monospace; margin:10px 0; color:#fff; }
+  #info { font-size:13px; opacity:.8; }
+  #error { color:#ff4f4f; margin-top:15px; font-weight:bold; }
 </style>
-
 </head>
 <body>
 
 <div class="container">
-    <h1 style="color:#ff7c47;">Generador d'ID de Crema</h1>
+  <h1>Generador d'Expedients</h1>
 
-    <button id="generarBtn" class="btn">GENERAR ID</button>
+  <label for="tipus">Tipologia</label>
+  <select id="tipus"></select>
 
-    <div id="resultat">
-        <h3>ID Generat:</h3>
-        <p id="pResultatExpedient" style="font-size:24px; font-family:monospace;"></p>
-        <button id="copyBtn" class="copy-btn">Copiar</button>
-    </div>
+  <button id="generarBtn" class="btn">GENERAR CODI</button>
 
-    <div id="error"></div>
+  <div id="resultat">
+    <h3>Codi generat:</h3>
+    <p id="codi"></p>
+    <p id="info"></p>
+    <button id="copyBtn" class="copy-btn">Copiar</button>
+  </div>
+
+  <div id="error"></div>
 </div>
 
 <script>
-const generarBtn = document.getElementById("generarBtn");
+// =======================================================
+// CONFIGURACIÓ
+// =======================================================
+const CLIENT_ID     = "k0gInzwOWOcJVqoV";
+const CLIENT_SECRET = "2eb5e05c126243bc9bf9f706b87c0f45";
+const PORTAL        = "https://www.arcgis.com/sharing/rest";
+
+// itemId = ID de l'enquesta Survey123 o de la capa (feature service)
+// camp   = camp on es guarda el codi d'expedient
+const TIPOLOGIES = [
+  { codi: "TPA", nom: "Treballs en Punts d'Aigua", itemId: "916f781dedbc499d9df9e3a2f788425d", camp: "id_expedient_pa" },
+  { codi: "TFC", nom: "Treballs en Camins",        itemId: "9f4d95e5a4e9404ba8149df2b92c9063", camp: "id_expedient" },
+  { codi: "TFA", nom: "Treballs en Àrees",         itemId: "9d8920b2a12240beb5c0afc2016c2bdb", camp: "id_expedient" },
+  { codi: "EMG", nom: "Emergències",               itemId: "40ae0f30288e44dba7ea971d264b9993", camp: "_id" },
+  { codi: "IND", nom: "Incendis",                  itemId: "", camp: "" },   // pendent
+  { codi: "CRP", nom: "Cremes Prescrites",         itemId: "", camp: "" }    // pendent
+];
+
+// =======================================================
+// ELEMENTS
+// =======================================================
+const selTipus    = document.getElementById("tipus");
+const generarBtn  = document.getElementById("generarBtn");
 const resultatDiv = document.getElementById("resultat");
-const pResultat = document.getElementById("pResultatExpedient");
-const copyBtn = document.getElementById("copyBtn");
-const errorDiv = document.getElementById("error");
+const pCodi       = document.getElementById("codi");
+const pInfo       = document.getElementById("info");
+const copyBtn     = document.getElementById("copyBtn");
+const errorDiv    = document.getElementById("error");
 
-generarBtn.addEventListener("click", async () => {
-    errorDiv.textContent = "";
-    resultatDiv.style.display = "none";
-    generarBtn.textContent = "Generant...";
-    generarBtn.disabled = true;
-
-    try {
-        // 1. TOKEN
-        const tokenRes = await fetch(
-            "https://www.arcgis.com/sharing/rest/oauth2/token?client_id=k0gInzwOWOcJVqoV&client_secret=2eb5e05c126243bc9bf9f706b87c0f45&grant_type=client_credentials&expiration=1440&f=json",
-            { method: "POST" }
-        );
-        const token = (await tokenRes.json()).access_token;
-
-        // 2. CONSULTAR *TOTS* ELS id_crema
-        const query =
-            "https://services-eu1.arcgis.com/jukYmBukbIJBEB9m/arcgis/rest/services/survey123_7408c3fb025a41cdb4d80693ba668e23/FeatureServer/0/query";
-
-        const params = new URLSearchParams({
-            where: "(id_crema IS NOT NULL) AND (id_crema <> '')",
-            outFields: "id_crema",
-            returnGeometry: false,
-            orderByFields: "OBJECTID ASC",
-            f: "json",
-            token: token
-        });
-
-        const fet = await fetch(query + "?" + params.toString());
-        const data = await fet.json();
-
-        if (!data.features || data.features.length === 0) {
-            throw new Error("No hi ha cap ID registrat.");
-        }
-
-        // 3. Extreure la part numèrica de TOTS els id_crema
-        let maxNumero = 0;
-
-        data.features.forEach(f => {
-            const id = f.attributes.id_crema;
-
-            if (typeof id === "string") {
-                const dig = id.match(/(\d+)/g); // obté totes les seqüències de dígits
-                if (dig) {
-                    // agafem l’última seqüència numèrica, sempre la part numèrica final
-                    const n = parseInt(dig[dig.length - 1], 10);
-                    if (!isNaN(n) && n > maxNumero) {
-                        maxNumero = n; // mantenim el número més alt real
-                    }
-                }
-            }
-        });
-
-        // 4. GENERAR NOU ID
-        const any = new Date().getFullYear();
-        const nouNumero = (maxNumero + 1).toString().padStart(3, "0");
-        const nouID = `${any}-CP${nouNumero}`;
-
-        // mostrar
-        pResultat.textContent = nouID;
-        resultatDiv.style.display = "block";
-
-    } catch (err) {
-        errorDiv.textContent = "Error: " + err.message;
-    }
-
-    generarBtn.textContent = "GENERAR ID";
-    generarBtn.disabled = false;
+// Omplir el desplegable
+TIPOLOGIES.forEach(t => {
+  const opt = document.createElement("option");
+  opt.value = t.codi;
+  opt.textContent = t.codi + " - " + t.nom + (t.itemId ? "" : " (pendent)");
+  opt.disabled = !t.itemId;
+  selTipus.appendChild(opt);
 });
 
+// =======================================================
+// FUNCIONS ARCGIS
+// =======================================================
+async function getJson(url, params) {
+  const res = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams(params)
+  });
+  const d = await res.json();
+  if (d.error) throw new Error(d.error.message || JSON.stringify(d.error));
+  return d;
+}
+
+// Token (es reutilitza mentre és vàlid)
+let tokenCache = { token: null, expira: 0 };
+async function obtenirToken() {
+  if (tokenCache.token && tokenCache.expira > Date.now()) return tokenCache.token;
+  const d = await getJson(PORTAL + "/oauth2/token", {
+    client_id: CLIENT_ID,
+    client_secret: CLIENT_SECRET,
+    grant_type: "client_credentials",
+    expiration: "1440",
+    f: "json"
+  });
+  if (!d.access_token) throw new Error("No s'ha pogut obtenir el token.");
+  tokenCache = { token: d.access_token, expira: Date.now() + (d.expires_in - 60) * 1000 };
+  return tokenCache.token;
+}
+
+// Obté la URL de la capa a partir de l'ID (enquesta Survey123 o feature service)
+const cacheUrls = {};
+async function urlCapa(itemId, token) {
+  if (cacheUrls[itemId]) return cacheUrls[itemId];
+
+  const item = await getJson(`${PORTAL}/content/items/${itemId}`, { f: "json", token });
+  let url = "";
+
+  if (item.type === "Feature Service") {
+    url = item.url;
+  } else {
+    // Formulari Survey123 -> feature service relacionat
+    const rel = await getJson(`${PORTAL}/content/items/${itemId}/relatedItems`, {
+      relationshipType: "Survey2Service", direction: "forward", f: "json", token
+    });
+    if (!rel.relatedItems || rel.relatedItems.length === 0) {
+      throw new Error("No s'ha trobat la capa de l'element " + itemId);
+    }
+    url = rel.relatedItems[0].url;
+  }
+
+  url = url.replace(/\/+$/, "");
+  if (!/\/\d+$/.test(url)) url += "/0";
+  cacheUrls[itemId] = url;
+  return url;
+}
+
+// Número més alt del tipus AAAA-CCC-XXX
+async function numeroMaxim(url, camp, prefix, token) {
+  const re = new RegExp("^" + prefix + "(\\d+)$");
+  let max = 0, total = 0, offset = 0;
+
+  while (true) {
+    const d = await getJson(url + "/query", {
+      where: `${camp} LIKE '${prefix}%'`,
+      outFields: camp,
+      returnGeometry: "false",
+      resultOffset: offset,
+      resultRecordCount: 2000,
+      f: "json",
+      token
+    });
+
+    (d.features || []).forEach(f => {
+      const valor = String(f.attributes[camp] || "").trim().toUpperCase();
+      const m = valor.match(re);
+      if (m) {
+        total++;
+        const n = parseInt(m[1], 10);
+        if (n > max) max = n;
+      }
+    });
+
+    if (!d.exceededTransferLimit) break;
+    offset += (d.features || []).length;
+  }
+  return { max, total };
+}
+
+// =======================================================
+// GENERAR CODI
+// =======================================================
+generarBtn.addEventListener("click", async () => {
+  errorDiv.textContent = "";
+  resultatDiv.style.display = "none";
+
+  const tipus = TIPOLOGIES.find(t => t.codi === selTipus.value);
+  if (!tipus || !tipus.itemId) {
+    errorDiv.textContent = "Aquesta tipologia encara no està configurada.";
+    return;
+  }
+
+  generarBtn.textContent = "Generant...";
+  generarBtn.disabled = true;
+
+  try {
+    const token  = await obtenirToken();
+    const any    = new Date().getFullYear();
+    const prefix = `${any}-${tipus.codi}-`;
+    const url    = await urlCapa(tipus.itemId, token);
+    const { max, total } = await numeroMaxim(url, tipus.camp, prefix, token);
+
+    const nouCodi = prefix + String(max + 1).padStart(3, "0");
+
+    pCodi.textContent = nouCodi;
+    pInfo.textContent = total === 0
+      ? `Primer expedient ${tipus.codi} de ${any}.`
+      : `Últim trobat: ${prefix}${String(max).padStart(3, "0")} (${total} expedients ${tipus.codi} el ${any})`;
+    resultatDiv.style.display = "block";
+    copyBtn.textContent = "Copiar";
+  } catch (e) {
+    errorDiv.textContent = "Error: " + e.message;
+    tokenCache = { token: null, expira: 0 };
+  } finally {
+    generarBtn.textContent = "GENERAR CODI";
+    generarBtn.disabled = false;
+  }
+});
+
+// =======================================================
 // COPIAR
-copyBtn.addEventListener("click", () => {
-    navigator.clipboard.writeText(pResultat.textContent);
-    copyBtn.textContent = "Copiat ✓";
-    setTimeout(() => copyBtn.textContent = "Copiar", 2000);
+// =======================================================
+copyBtn.addEventListener("click", async () => {
+  const text = pCodi.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+  }
+  copyBtn.textContent = "Copiat!";
+  setTimeout(() => copyBtn.textContent = "Copiar", 2000);
 });
 </script>
 </body>
